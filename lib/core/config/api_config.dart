@@ -1,0 +1,15 @@
+class ApiConfig {
+// Cambia estas URLs según tu entorno/dispositivo
+  static const baseUrlProduccion = 'http://192.168.137.1:53650'; // IIS Auth
+  static const baseUrlPrueba = 'http://192.168.137.1:8080'; // Logística
+}
+
+
+class AuthEndpoints {
+  static const sesion = '/api/ApiAsignarOT/Sesion';
+}
+
+
+class LogisticaEndpoints {
+  static const carroArranque = '/api/Logistica/Evidencia/Carro/Arranque';
+}
