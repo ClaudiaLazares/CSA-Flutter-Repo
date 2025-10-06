@@ -15,7 +15,7 @@ class OrdenesPage extends StatelessWidget {
         children: [
           const Icon(Icons.assignment, size: 64),
           const SizedBox(height: 16),
-          Text('Órdenes de ${user.sucursal ?? '—'}')
+          Text('Órdenes de ${user.idUsuario ?? '—'}')
         ],
       ),
     );

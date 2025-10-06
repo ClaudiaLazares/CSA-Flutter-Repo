@@ -51,8 +51,8 @@ class _LoginPageState extends State<LoginPage> {
     });
     try {
       final res = await _repo.login(
-        usuario: _usuarioCtrl.text.trim(),
-        password: _passCtrl.text,
+        login: _usuarioCtrl.text.trim(),
+        pass: _passCtrl.text,
       );
       if (res.isError || res.data == null) {
         setState(

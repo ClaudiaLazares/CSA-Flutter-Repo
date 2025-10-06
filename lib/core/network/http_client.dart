@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
-/// Pequeño wrapper de http con helpers JSON y multipart.
+import 'decoded_response.dart';
+
 class HttpClient {
   final String baseUrl;
   final http.Client _client;
@@ -10,27 +11,32 @@ class HttpClient {
   HttpClient({required this.baseUrl, http.Client? client})
       : _client = client ?? http.Client();
 
-  Future<Map<String, dynamic>> getJson(
+  /// GET que **no lanza** por 4xx/5xx. Devuelve status + body (si es JSON).
+  Future<DecodedResponse> getJson(
       String path, {
         Map<String, String>? query,
         Map<String, String>? headers,
       }) async {
     final uri = Uri.parse(baseUrl + path).replace(queryParameters: query);
-    final res = await _client.get(uri, headers: {
-      'Accept': 'application/json',
-      if (headers != null) ...headers,
-    });
-    if (res.statusCode >= 200 && res.statusCode < 300) {
-      return json.decode(res.body) as Map<String, dynamic>;
+    try {
+      final res = await _client.get(uri, headers: {
+        'Accept': 'application/json',
+        if (headers != null) ...headers,
+      });
+      return DecodedResponse(
+        statusCode: res.statusCode,
+        body: _tryDecodeJson(res.body),
+      );
+    } on SocketException catch (e) {
+      // Red caída / DNS / etc. status 0 y sin body
+      return DecodedResponse(statusCode: 0, body: {'message': e.message});
+    } catch (e) {
+      return DecodedResponse(statusCode: 0, body: {'message': e.toString()});
     }
-    throw HttpException('GET ${uri.toString()} → ${res.statusCode}: ${res.body}');
   }
 
-  /// POST multipart/form-data.
-  /// - [fields]: campos simples del formulario
-  /// - [files]: lista de archivos a subir
-  /// - [query]: parámetros de query string opcionales
-  Future<Map<String, dynamic>> postMultipart(
+  /// POST multipart que **no lanza** por 4xx/5xx.
+  Future<DecodedResponse> postMultipart(
       String path, {
         Map<String, String>? fields,
         List<MultipartFileAttachment>? files,
@@ -38,60 +44,67 @@ class HttpClient {
         Map<String, String>? headers,
       }) async {
     final uri = Uri.parse(baseUrl + path).replace(queryParameters: query);
-    final req = http.MultipartRequest('POST', uri);
-
-    // Headers extra (no pongas Content-Type aquí; MultipartRequest lo fija).
-    if (headers != null && headers.isNotEmpty) {
-      req.headers.addAll(headers);
-    }
-
-    // Campos
-    if (fields != null) {
-      req.fields.addAll(fields);
-    }
-
-    // Archivos
-    if (files != null) {
-      for (final f in files) {
-        if (f.bytes != null) {
-          req.files.add(http.MultipartFile.fromBytes(
-            f.field,
-            f.bytes!,
-            filename: f.filename ?? 'upload.bin',
-            contentType: f.contentType,
-          ));
-        } else if (f.file != null) {
-          req.files.add(await http.MultipartFile.fromPath(
-            f.field,
-            f.file!.path,
-            filename: f.filename,
-            contentType: f.contentType,
-          ));
-        } else {
-          throw ArgumentError('MultipartFileAttachment sin bytes ni file');
+    try {
+      final req = http.MultipartRequest('POST', uri);
+      if (headers != null && headers.isNotEmpty) req.headers.addAll(headers);
+      if (fields != null) req.fields.addAll(fields);
+      if (files != null) {
+        for (final f in files) {
+          if (f.bytes != null) {
+            req.files.add(http.MultipartFile.fromBytes(
+              f.field,
+              f.bytes!,
+              filename: f.filename ?? 'upload.bin',
+              contentType: f.contentType,
+            ));
+          } else if (f.file != null) {
+            req.files.add(await http.MultipartFile.fromPath(
+              f.field,
+              f.file!.path,
+              filename: f.filename,
+              contentType: f.contentType,
+            ));
+          } else {
+            // Si llega aquí, tienes un adjunto inválido
+            return DecodedResponse(
+              statusCode: 0,
+              body: {'message': 'Archivo inválido (sin bytes ni file)'},
+            );
+          }
         }
       }
+      final streamed = await req.send();
+      final res = await http.Response.fromStream(streamed);
+      return DecodedResponse(
+        statusCode: res.statusCode,
+        body: _tryDecodeJson(res.body),
+      );
+    } on SocketException catch (e) {
+      return DecodedResponse(statusCode: 0, body: {'message': e.message});
+    } catch (e) {
+      return DecodedResponse(statusCode: 0, body: {'message': e.toString()});
     }
+  }
 
-    final streamed = await req.send();
-    final res = await http.Response.fromStream(streamed);
-    if (res.statusCode >= 200 && res.statusCode < 300) {
-      return json.decode(res.body) as Map<String, dynamic>;
+  Map<String, dynamic>? _tryDecodeJson(String body) {
+    try {
+      final decoded = json.decode(body);
+      if (decoded is Map<String, dynamic>) return decoded;
+      // Si el backend devuelve array u otra cosa, lo envolvemos
+      return {'data': decoded};
+    } catch (_) {
+      return null; // no es JSON
     }
-
-    // Propaga el body para que puedas leer message del 400.
-    throw HttpException('POST ${uri.toString()} → ${res.statusCode}: ${res.body}');
   }
 }
 
-/// Clase PÚBLICA para adjuntar archivos en multipart.
-/// Usa [file] (de sistema) o [bytes] (en memoria). Uno de los dos debe existir.
+/// Adjuntos para multipart (público)
 class MultipartFileAttachment {
   final String field;
   final File? file;
   final List<int>? bytes;
   final String? filename;
-  final MediaType? contentType; // Opcional
+  final MediaType? contentType;
 
   MultipartFileAttachment.file({
     required this.field,

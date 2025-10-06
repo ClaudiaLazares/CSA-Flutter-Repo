@@ -84,13 +84,19 @@ class _CarroArranquePageState extends State<CarroArranquePage> {
           ),
         ],
       );
-      final isError = res['isError'] == true;
-      final message = res['message'] as String? ??
-          (isError ? 'Error al enviar' : 'Enviado correctamente');
+      final status = res.statusCode;
+      final body = res.body;
+      final isError = body?['isError'] == true;
+      final message = (body?['message'] as String?) ??
+          (status == 400 ? 'Solicitud inválida.' : 'Operación realizada.');
+
+      // Muestra siempre el message del backend
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-      if (!isError) Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+      if (!isError && status == 200) {
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
