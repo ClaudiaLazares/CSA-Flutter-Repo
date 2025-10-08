@@ -1,16 +1,22 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'carro_combustible_page.dart';
+import 'package:geolocator/geolocator.dart';
+
+import '../../../core/storage/session_storage.dart';
+import '../../auth/models/user_model.dart';
+import '../data/combustible_repository.dart';
 
 class CaptureFotoPage extends StatefulWidget {
   final int idVehiculo;
-  final CombustibleCaptureType type;
+  final int tipoEvidenciaId;
+  final String tipoEvidenciaNombre;
 
   const CaptureFotoPage({
     super.key,
     required this.idVehiculo,
-    required this.type,
+    required this.tipoEvidenciaId,
+    required this.tipoEvidenciaNombre
   });
 
   @override
@@ -19,22 +25,23 @@ class CaptureFotoPage extends StatefulWidget {
 
 class _CaptureFotoPageState extends State<CaptureFotoPage> {
   final _picker = ImagePicker();
+  final _repo = CombustibleRepository();
+
   XFile? _photo;
   bool _sending = false;
+  String? _error;
+  UserModel? _user;
 
-  String get _titulo {
-    switch (widget.type) {
-      case CombustibleCaptureType.bombaInicio:
-        return 'Bomba (Inicio)';
-      case CombustibleCaptureType.odometroInicio:
-        return 'Odómetro (Inicio)';
-      case CombustibleCaptureType.ticketCompra:
-        return 'Ticket de compra';
-      case CombustibleCaptureType.bombaFin:
-        return 'Bomba (Fin)';
-      case CombustibleCaptureType.odometroFin:
-        return 'Odómetro (Fin)';
-    }
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final u = await SessionStorage().readUser();
+    if (!mounted) return;
+    setState(() => _user = u);
   }
 
   Future<void> _takePhoto() async {
@@ -44,35 +51,71 @@ class _CaptureFotoPageState extends State<CaptureFotoPage> {
     }
   }
 
-  Future<void> _sendMock() async {
-    if (_photo == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Primero toma una fotografía.')),
-      );
+  Future<Position> _ensureLocation() async {
+    final enabled = await Geolocator.isLocationServiceEnabled();
+    if (!enabled) {
+      throw Exception('Activa el GPS para continuar.');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception('Permiso de ubicación denegado.');
+      }
+    }
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception('Permiso de ubicación denegado permanentemente.');
+    }
+    return Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+  }
+
+  Future<void> _send() async {
+    if (_user == null) {
+      setState(() => _error = 'Sesión no disponible. Inicia sesión nuevamente.');
       return;
     }
-    setState(() => _sending = true);
+    if (_photo == null) {
+      setState(() => _error = 'Primero toma una fotografía.');
+      return;
+    }
 
-    // Simulación de envío (sin endpoint)
-    await Future.delayed(const Duration(milliseconds: 800));
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
 
-    if (!mounted) return;
-    setState(() => _sending = false);
+    try {
+      final pos = await _ensureLocation();
+      final ubicacion = '${pos.latitude},${pos.longitude}';
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Enviada "${_titulo}" para Vehículo #${widget.idVehiculo} (mock)'),
-      ),
-    );
+      final res = await _repo.uploadEvidenciaCombustible(
+        usuarioId: _user!.idUsuario,
+        vehiculoId: widget.idVehiculo,
+        tipoEvidenciaId: widget.tipoEvidenciaId,
+        photoFile: File(_photo!.path),
+        ubicacion: ubicacion
+      );
 
-    Navigator.pop(context);
+      final msg = res.message ?? (res.isError ? 'Error al enviar.' : 'Enviado correctamente.');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+      if (!res.isError) {
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('${_titulo} • Vehículo #${widget.idVehiculo}'),
+        title: Text('${widget.tipoEvidenciaNombre} • Vehículo #${widget.idVehiculo}'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -100,8 +143,13 @@ class _CaptureFotoPageState extends State<CaptureFotoPage> {
               ),
             ],
             const SizedBox(height: 16),
+            if (_error != null) ...[
+              Text(_error!, style: const TextStyle(color: Colors.red)),
+              const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: _sending ? null : _sendMock,
+              onPressed: _sending ? null : _send,
               icon: _sending
                   ? const SizedBox(
                 width: 16,

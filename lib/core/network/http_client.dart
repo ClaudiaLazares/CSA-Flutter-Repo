@@ -10,7 +10,33 @@ class HttpClient {
 
   HttpClient({required this.baseUrl, http.Client? client})
       : _client = client ?? http.Client();
-
+  Future<DecodedResponse> postJson(
+      String path, {
+        Map<String, String>? query,
+        Map<String, String>? headers,
+        required Map<String, dynamic> body,
+      }) async {
+    final uri = Uri.parse(baseUrl + path).replace(queryParameters: query);
+    try {
+      final res = await _client.post(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          if (headers != null) ...headers,
+        },
+        body: json.encode(body),
+      );
+      return DecodedResponse(
+        statusCode: res.statusCode,
+        body: _tryDecodeJson(res.body),
+      );
+    } on SocketException catch (e) {
+      return DecodedResponse(statusCode: 0, body: {'message': e.message});
+    } catch (e) {
+      return DecodedResponse(statusCode: 0, body: {'message': e.toString()});
+    }
+  }
   /// GET que **no lanza** por 4xx/5xx. Devuelve status + body (si es JSON).
   Future<DecodedResponse> getJson(
       String path, {

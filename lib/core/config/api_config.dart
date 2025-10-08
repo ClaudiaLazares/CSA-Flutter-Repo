@@ -13,4 +13,6 @@ class AuthEndpoints {
 
 class LogisticaEndpoints {
   static const carroArranque = '/api/Logistica/Evidencia/Carro/Arranque';
+  static const tipoEvidencia = '/api/Logistica/Evidencia/Tipo';
+  static const carroCargas = '/api/Logistica/Evidencia/Carro/Cargas';
 }

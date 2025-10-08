@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../auth/models/user_model.dart';
-import 'carro_arranque_page.dart';
 import '../../carro_combustible/presentation/carro_combustible_page.dart';
 
 class CarroPage extends StatelessWidget {
@@ -45,14 +44,6 @@ class CarroPage extends StatelessWidget {
             );
           },
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => CarroArranquePage(user: user)),
-        ),
-        icon: const Icon(Icons.play_arrow),
-        label: const Text('Arranque'),
       ),
     );
   }

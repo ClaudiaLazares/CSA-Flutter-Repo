@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import '../../../core/storage/session_storage.dart';
+import '../../auth/models/user_model.dart';
+import '../data/carro_cargas_repository.dart';
+import '../models/carro_carga_request.dart';
+
+class CarroCargasPage extends StatefulWidget {
+  final int idVehiculo;
+
+  const CarroCargasPage({
+    super.key,
+    required this.idVehiculo,
+  });
+
+  @override
+  State<CarroCargasPage> createState() => _CarroCargasPageState();
+}
+
+class _CarroCargasPageState extends State<CarroCargasPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _kmCtrl = TextEditingController();
+  final _litrosCtrl = TextEditingController();
+  final _precioCtrl = TextEditingController();
+
+  final _repo = CarroCargasRepository();
+  bool _sending = false;
+  UserModel? _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+  Future<void> _loadUser() async {
+    final u = await SessionStorage().readUser();
+    if (!mounted) return;
+    setState(() => _user = u);
+  }
+  @override
+  void dispose() {
+    _kmCtrl.dispose();
+    _litrosCtrl.dispose();
+    _precioCtrl.dispose();
+    super.dispose();
+  }
+
+  String? _intValidator(String? v, String label) {
+    if (v == null || v.trim().isEmpty) return 'Ingresa $label';
+    final n = int.tryParse(v);
+    if (n == null) return '$label debe ser un número entero';
+    if (n < 0) return '$label no puede ser negativo';
+    return null;
+  }
+  String? _floatValidator(String? v, String label) {
+    if (v == null || v.trim().isEmpty) return 'Ingresa $label';
+    final n = double.tryParse(v.replaceAll(',', '.')); // soporta coma/pto
+    if (n == null) return '$label debe ser un número';
+    if (n < 0) return '$label no puede ser negativo';
+    return null;
+  }
+  Future<void> _submit() async {
+    if (_user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sesión no disponible. Inicia sesión nuevamente.')),
+      );
+      return;
+    }
+    if (!_formKey.currentState!.validate()) return;
+
+    final km = int.parse(_kmCtrl.text.trim());
+    final litros = int.parse(_litrosCtrl.text.trim());
+    final precio = double.parse(_precioCtrl.text.trim().replaceAll(',', '.'));
+
+    final req = CarroCargaRequest(
+      idUsuario: _user!.idUsuario,
+      km: km,
+      litros: litros,
+      precioLitro: precio,
+      idVehiculo: widget.idVehiculo,
+    );
+
+    setState(() => _sending = true);
+    final resp = await _repo.registrarCarga(req);
+    if (!mounted) return;
+    setState(() => _sending = false);
+
+    final msg = resp.message ?? (resp.isError ? 'No se pudo registrar la carga.' : 'Carga registrada.');
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+    if (!resp.isError) {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hintDecimals = 'Usa punto o coma para decimales';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Nueva carga • Vehículo #${widget.idVehiculo}'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _kmCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Kilometraje Actual',
+                  prefixIcon: Icon(Icons.speed),
+                ),
+                validator: (v) => _intValidator(v, 'kilometraje actual'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _litrosCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Litros',
+                  prefixIcon: Icon(Icons.local_gas_station),
+                ),
+                validator: (v) => _intValidator(v, 'litros'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _precioCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Precio por Litro (FLOAT)',
+                  prefixIcon: const Icon(Icons.attach_money),
+                  helperText: hintDecimals,
+                ),
+                validator: (v) => _floatValidator(v, 'precio por litro'),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _sending ? null : _submit,
+                  icon: _sending
+                      ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                      : const Icon(Icons.send),
+                  label: const Text('Enviar'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
