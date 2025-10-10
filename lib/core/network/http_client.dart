@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'decoded_response.dart';
+import 'dart:typed_data';
+import 'decoded_bytes_response.dart';
 
 class HttpClient {
   final String baseUrl;
@@ -10,6 +12,52 @@ class HttpClient {
 
   HttpClient({required this.baseUrl, http.Client? client})
       : _client = client ?? http.Client();
+  Future<DecodedBytesResponse> getBytesSafe(
+      String path, {
+        Map<String, String>? query,
+        Map<String, String>? headers,
+      }) async {
+    final uri = Uri.parse(baseUrl + path).replace(queryParameters: query);
+    try {
+      final res = await _client.get(uri, headers: {
+        'Accept': '*/*',
+        if (headers != null) ...headers,
+      });
+
+      // Si el backend responde JSON (p.ej. 400), intenta decodificar para obtener message
+      Map<String, dynamic>? bodyJson;
+      Uint8List? bytes;
+      try {
+        bodyJson = _tryDecodeJson(res.body);
+      } catch (_) {
+        // no JSON => tomamos bytes crudos
+      }
+      if (bodyJson == null) {
+        bytes = res.bodyBytes;
+      }
+
+      return DecodedBytesResponse(
+        statusCode: res.statusCode,
+        bytes: bytes,
+        headers: res.headers.map((k, v) => MapEntry(k.toLowerCase(), v)),
+        bodyJson: bodyJson,
+      );
+    } on SocketException catch (e) {
+      return DecodedBytesResponse(
+        statusCode: 0,
+        bytes: null,
+        headers: const {},
+        bodyJson: {'message': e.message},
+      );
+    } catch (e) {
+      return DecodedBytesResponse(
+        statusCode: 0,
+        bytes: null,
+        headers: const {},
+        bodyJson: {'message': e.toString()},
+      );
+    }
+  }
   Future<DecodedResponse> postJson(
       String path, {
         Map<String, String>? query,
