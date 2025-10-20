@@ -10,9 +10,7 @@ import '../../../core/network/decoded_bytes_response.dart';
 class CarroCargasRepository {
   late final HttpClient _http;
 
-  CarroCargasRepository({HttpClient? httpClient}) {
-    _http = httpClient ?? HttpClient(baseUrl: ApiConfig.baseUrlPrueba);
-  }
+  CarroCargasRepository({required HttpClient httpClient}) : _http = httpClient;
 
   Future<ApiResponse<void>> registrarCarga(CarroCargaRequest req) async {
     final DecodedResponse res = await _http.postJson(

@@ -1,6 +1,6 @@
 class ApiConfig {
 // Cambia estas URLs según tu entorno/dispositivo
-  static const baseUrlProduccion = 'http://192.168.137.1:53650'; // IIS Auth
+  static const baseUrlProduccion = 'https://187.210.65.46'; // IIS Auth
   static const baseUrlPrueba = 'http://192.168.137.1:8080'; // Logística
 }
 

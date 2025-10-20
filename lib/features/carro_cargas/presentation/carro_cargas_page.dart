@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../../../core/config/service_locator.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../auth/models/user_model.dart';
 import '../data/carro_cargas_repository.dart';
@@ -23,7 +24,7 @@ class _CarroCargasPageState extends State<CarroCargasPage> {
   final _litrosCtrl = TextEditingController();
   final _precioCtrl = TextEditingController();
 
-  final _repo = CarroCargasRepository();
+  final _repo = locator<CarroCargasRepository>();
   bool _sending = false;
   UserModel? _user;
 

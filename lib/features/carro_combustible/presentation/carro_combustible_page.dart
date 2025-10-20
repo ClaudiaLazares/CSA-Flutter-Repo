@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/config/service_locator.dart';
 import '../data/combustible_repository.dart';
 import '../models/tipo_evidencia_model.dart';
 import 'capture_foto_page.dart';
@@ -19,7 +20,7 @@ class CarroCombustiblePage extends StatefulWidget {
 }
 
 class _CarroCombustiblePageState extends State<CarroCombustiblePage> {
-  final _repo = CombustibleRepository();
+  final _repo = locator<CombustibleRepository>();
 
   List<TipoEvidenciaModel> _items = const [];
   bool _loading = true;

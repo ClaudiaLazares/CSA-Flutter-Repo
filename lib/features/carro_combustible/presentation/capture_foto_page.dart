@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../../core/config/service_locator.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../auth/models/user_model.dart';
 import '../data/combustible_repository.dart';
@@ -25,7 +26,7 @@ class CaptureFotoPage extends StatefulWidget {
 
 class _CaptureFotoPageState extends State<CaptureFotoPage> {
   final _picker = ImagePicker();
-  final _repo = CombustibleRepository();
+  final _repo = locator<CombustibleRepository>();
 
   XFile? _photo;
   bool _sending = false;

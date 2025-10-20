@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'core/config/service_locator.dart';
 import 'features/auth/presentation/login_page.dart';
 
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  setupLocator();
   runApp(const LogisticaApp());
 }
 

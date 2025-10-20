@@ -11,9 +11,7 @@ import '../models/tipo_evidencia_model.dart';
 class CombustibleRepository {
   late final HttpClient _http;
 
-  CombustibleRepository({HttpClient? httpClient}) {
-    _http = httpClient ?? HttpClient(baseUrl: ApiConfig.baseUrlPrueba);
-  }
+  CombustibleRepository({required HttpClient httpClient}) : _http = httpClient;
 
   Future<ApiResponse<List<TipoEvidenciaModel>>> getTipoEvidencias() async {
     final DecodedResponse res = await _http.getJson(LogisticaEndpoints.tipoEvidencia);

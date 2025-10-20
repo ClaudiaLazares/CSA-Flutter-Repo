@@ -8,9 +8,7 @@ import '../models/user_model.dart';
 class AuthRepository {
   late final HttpClient _http;
 
-  AuthRepository({HttpClient? httpClient}) {
-    _http = httpClient ?? HttpClient(baseUrl: ApiConfig.baseUrlPrueba);
-  }
+  AuthRepository({required HttpClient httpClient}) : _http = httpClient;
 
   Future<ApiResponse<UserModel>> login({
     required String login,

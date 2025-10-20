@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/network/http_client.dart';
+import '../../../core/config/service_locator.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../home/presentation/home_page.dart';
 import '../data/auth_repository.dart';
@@ -25,7 +26,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
-    _repo = AuthRepository();
+    _repo = locator<AuthRepository>();
     _autoSignInIfSaved();
   }
 
