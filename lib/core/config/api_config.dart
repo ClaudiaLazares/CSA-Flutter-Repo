@@ -8,7 +8,7 @@ class ApiConfig {
 class AuthEndpoints {
   static const sesion = '/api/ApiAsignarOT/Sesion';
   static const login = '/api/Logistica/Login';
-}
+} //cambios Adrián
 
 
 class LogisticaEndpoints {
