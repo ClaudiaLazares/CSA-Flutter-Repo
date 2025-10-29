@@ -17,4 +17,5 @@ class LogisticaEndpoints {
   static const carroCargas = '/api/Logistica/Evidencia/Carro/Cargas';
   static const carroEvidenciaFecha = '/api/Logistica/Evidencia/Carro/Fecha';
   static const carroEvidenciaFoto = '/api/Logistica/Evidencia/Carro/Foto';
+  static const carroInicio = '/api/Logistica/Evidencia/Carro/Inicio';
 }

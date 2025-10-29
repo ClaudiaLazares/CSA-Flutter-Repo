@@ -147,7 +147,7 @@ class HttpClient {
           }
         }
       }
-      final streamed = await req.send();
+      final streamed = await _client.send(req);
       final res = await http.Response.fromStream(streamed);
       return DecodedResponse(
         statusCode: res.statusCode,

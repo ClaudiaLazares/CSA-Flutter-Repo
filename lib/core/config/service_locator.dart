@@ -12,7 +12,8 @@ import '/core/network/http_client.dart'; // Ajusta la ruta
 import '/core/config/api_config.dart';   // Ajusta la ruta
 //AUTH
 import '/features/auth/data/auth_repository.dart'; // Ajusta la ruta
-
+//CARRO INICIO
+import '/features/carro/data/carro_repository.dart';
 final locator = GetIt.instance;
 
 void setupLocator() {
@@ -46,5 +47,9 @@ void setupLocator() {
       ()=>CarroCargasRepository(
         httpClient: locator<HttpClient>()
       )
+  );
+  //CARRO INICIO
+  locator.registerLazySingleton<CarroRepository>(
+        () => CarroRepository(httpClient: locator<HttpClient>()),
   );
 }

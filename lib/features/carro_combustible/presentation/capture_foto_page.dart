@@ -26,7 +26,7 @@ class CaptureFotoPage extends StatefulWidget {
 
 class _CaptureFotoPageState extends State<CaptureFotoPage> {
   final _picker = ImagePicker();
-  final _repo = locator<CombustibleRepository>();
+  late final CombustibleRepository _repo;
 
   XFile? _photo;
   bool _sending = false;
@@ -36,6 +36,7 @@ class _CaptureFotoPageState extends State<CaptureFotoPage> {
   @override
   void initState() {
     super.initState();
+    _repo = locator<CombustibleRepository>();
     _loadUser();
   }
 

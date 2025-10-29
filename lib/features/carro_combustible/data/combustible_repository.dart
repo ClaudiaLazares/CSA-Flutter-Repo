@@ -7,14 +7,14 @@ import '../../../core/utils/api_utils.dart';
 import 'package:http_parser/http_parser.dart';
 import '../models/tipo_evidencia_model.dart';
 
-
 class CombustibleRepository {
   late final HttpClient _http;
 
   CombustibleRepository({required HttpClient httpClient}) : _http = httpClient;
 
   Future<ApiResponse<List<TipoEvidenciaModel>>> getTipoEvidencias() async {
-    final DecodedResponse res = await _http.getJson(LogisticaEndpoints.tipoEvidencia);
+    final DecodedResponse res =
+        await _http.getJson(LogisticaEndpoints.tipoEvidencia);
     final status = res.statusCode;
     final body = res.body;
 
@@ -23,7 +23,8 @@ class CombustibleRepository {
       final message = ApiUtils.friendlyMessage(body, status);
 
       if (isError) {
-        return ApiResponse<List<TipoEvidenciaModel>>(isError: true, message: message, data: null);
+        return ApiResponse<List<TipoEvidenciaModel>>(
+            isError: true, message: message, data: null);
       }
 
       final data = body?['data'];
@@ -32,7 +33,8 @@ class CombustibleRepository {
             .whereType<Map<String, dynamic>>()
             .map((m) => TipoEvidenciaModel.fromJson(m))
             .toList();
-        return ApiResponse<List<TipoEvidenciaModel>>(isError: false, message: message, data: list);
+        return ApiResponse<List<TipoEvidenciaModel>>(
+            isError: false, message: message, data: list);
       }
 
       return ApiResponse<List<TipoEvidenciaModel>>(
@@ -43,8 +45,10 @@ class CombustibleRepository {
     }
 
     final msg = ApiUtils.friendlyMessage(body, status);
-    return ApiResponse<List<TipoEvidenciaModel>>(isError: true, message: msg, data: null);
+    return ApiResponse<List<TipoEvidenciaModel>>(
+        isError: true, message: msg, data: null);
   }
+
   Future<ApiResponse<void>> uploadEvidenciaCombustible({
     required int usuarioId,
     required int vehiculoId,
@@ -52,7 +56,7 @@ class CombustibleRepository {
     required File photoFile,
     required String ubicacion, // "lat,lon"
     String? nombre,
-  }) async {
+    }) async {
     final DecodedResponse res = await _http.postMultipart(
       LogisticaEndpoints.carroArranque, // ya existe en ApiConfig
       fields: {
